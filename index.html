@@ -373,6 +373,7 @@ img[src^="asset:"]{opacity:0}</style></head><body>
  <div id="heroScroll" aria-hidden="true"></div>
 </div>
 <section id="brinquedos"><h2 id="secToys" class="rv"></h2><p class="sub rv">A passar sozinho — toque num brinquedo para ver.</p>
+ <div id="catChips" style="display:flex;gap:8px;overflow-x:auto;padding:2px 20px 6px;scrollbar-width:none"></div>
  <div id="toysRail"></div>
 </section>
 <div class="marquee" aria-hidden="true"><div class="track" id="mqTrack"></div></div>
@@ -401,6 +402,7 @@ img[src^="asset:"]{opacity:0}</style></head><body>
   <textarea class="field" id="chatMsg" rows="3" placeholder="A sua mensagem" required></textarea>
   <button class="bigbtn" style="margin-top:16px">Enviar mensagem</button>
   <p id="chatOk" style="display:none;color:#000;font-weight:700;margin-top:12px;text-align:center">Mensagem enviada ✓</p>
+  <div id="chatReplies" style="margin-top:14px"></div>
  </form>
 </section>
 <footer><div class="fl" id="footLogo"></div><p id="footInfo"></p>
@@ -422,7 +424,7 @@ $("secToys").textContent=D.secToys||"Brinquedos de madeira";$("secAge").textCont
 $("secHow").textContent=D.secHow;$("secGallery").textContent=D.secGallery;$("secVoices").textContent=D.secVoices;
 $("secFaq").textContent=D.secFaq;$("insideText").textContent=D.insideText;$("statText").textContent=D.statText;
 $("insideImg").src=D.insideImg;
-$("footInfo").innerHTML=`${esc(D.zone)}<br>WhatsApp ${esc(D.whatsapp)} · ${esc(D.email)}`;
+$("footInfo").innerHTML=`${esc(D.zone)}${D.address?`<br>${esc(D.address)}${D.city?" · "+esc(D.city):""}`:""}${D.hours?`<br>${esc(D.hours)}`:""}<br>WhatsApp ${esc(D.whatsapp)} · ${esc(D.email)}`;
 const hv=$("heroImg");hv.src=D.heroImgs[0];
 $("menuBtn").onclick=()=>$("menu").classList.add("open");
 $("menuClose").onclick=()=>$("menu").classList.remove("open");
@@ -461,7 +463,14 @@ const toyCard=(t)=>`<article class="toy">
  <div class="row"><span class="price">${mt(t.price)}</span>
  <button class="ghostbtn" style="width:auto;padding:10px" data-open="${t.id}">Ver</button>
  <button class="add" data-add="${t.id}" aria-label="Adicionar">+</button></div></div></article>`;
-$("toysRail").innerHTML=(D.toys||[]).map(toyCard).join("")+(D.toys||[]).map(toyCard).join("");
+const catName=id=>((D.categories||[]).find(c=>c.id===id)||{}).name||"";
+let catFilter="todos";
+function renderToys(){const list=[...(D.kits||[]),...(D.toys||[])].filter(x=>catFilter==="todos"? (D.toys||[]).includes(x) : x.cat===catFilter);
+ const html=list.map(toyCard).join("");$("toysRail").innerHTML=html+html;
+ $("catChips").innerHTML=[{id:"todos",name:"Todos"},...(D.categories||[])].map(c=>`<button data-cat="${esc(c.id)}" style="flex:0 0 auto;padding:9px 16px;border-radius:999px;border:1.5px solid #000;background:${catFilter===c.id?"#000":"transparent"};color:${catFilter===c.id?"#fff":"#000"};font:inherit;font-size:13px;font-weight:700;cursor:pointer">${esc(c.name)}</button>`).join("");
+ document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{catFilter=b.dataset.cat;renderToys()});
+ if(window.__bindAdds)window.__bindAdds($("toysRail"))}
+renderToys();
 (function(){const rail=$("toysRail");let half=0,down=false,sx=0,sl=0;
  const measure=()=>{half=rail.scrollWidth/2};measure();addEventListener("resize",measure);setTimeout(measure,600);
  rail.addEventListener("pointerdown",e=>{down=true;sx=e.clientX;sl=rail.scrollLeft});
@@ -484,7 +493,7 @@ document.querySelectorAll(".sheetWrap").forEach(w=>w.addEventListener("click",e=
 function openDetail(id){const k=[...D.kits,...(D.toys||[])].find(x=>x.id===id);if(!k)return;
  $("detailBody").innerHTML=`<div class="ph"><img src="${esc(k.img)}" alt=""></div>
  <h3>${esc(k.name)} <span style="color:#000;background:var(--baby);padding:3px 10px;border-radius:99px;font-size:13px">${esc(k.age)}</span></h3>
- <p class="desc">${esc(k.desc)}</p><ul>${k.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+ <p class="desc">${catName(k.cat)?esc(catName(k.cat))+" · ":""}${esc(k.desc)}</p><ul>${k.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
  <div class="tot"><span>Preço</span><span>${mt(k.price)}</span></div>
  <button class="bigbtn" data-add="${k.id}">Adicionar ao cesto</button>
  <a class="ghostbtn" style="display:block;text-align:center;text-decoration:none" target="_blank"
@@ -495,7 +504,7 @@ function addToCart(id){const line=cart.find(c=>c.id===id);
  saveCart();renderCart();openSheet("cartWrap");toast("Adicionado ao cesto ✓")}
 function bindAdds(root){root.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addToCart(+b.dataset.add));
  root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openDetail(+b.dataset.open))}
-bindAdds(document);
+window.__bindAdds=bindAdds;bindAdds(document);
 document.querySelectorAll("#menuAges .ageDot").forEach(b=>b.onclick=()=>{$("menu").classList.remove("open");openDetail(+b.dataset.kit)});
 function renderCart(){const body=$("cartBody");
  if(!cart.length){body.innerHTML=`<h3>O cesto está vazio</h3><p class="desc">Escolha um kit pela idade do seu filho.</p>
@@ -519,7 +528,7 @@ function renderCart(){const body=$("cartBody");
  $("orderForm").onsubmit=e=>{e.preventDefault();
   const order={id:Date.now(),date:new Date().toISOString(),name:$("oName").value.trim(),
    phone:$("oPhone").value.trim(),addr:$("oAddr").value.trim(),status:"Nova",
-   items:cart.map(c=>{const k=[...D.kits,...(D.toys||[])].find(x=>x.id===c.id);return{id:c.id,name:k.name,qty:c.qty,price:k.price}}),
+   delivery:D.delivery,items:cart.map(c=>{const k=[...D.kits,...(D.toys||[])].find(x=>x.id===c.id);return{id:c.id,name:k.name,age:k.age,qty:c.qty,price:k.price}}),
    total:sub+D.delivery};
   const orders=kuboList("kubo_orders");orders.unshift(order);kuboSetList("kubo_orders",orders);
   const clients=kuboList("kubo_clients");
@@ -535,6 +544,7 @@ $("chatForm").onsubmit=e=>{e.preventDefault();
  const msgs=kuboList("kubo_chat");msgs.unshift({id:Date.now(),date:new Date().toISOString(),
   name:$("chatName").value.trim(),phone:$("chatPhone").value.trim(),msg:$("chatMsg").value.trim(),reply:""});
  kuboSetList("kubo_chat",msgs);e.target.reset();$("chatOk").style.display="block";toast("Mensagem enviada ✓")};
+function showReplies(){const msgs=kuboList("kubo_chat").filter(m=>m.reply);$("chatReplies").innerHTML=msgs.map(m=>`<p class="sub" style="text-align:left"><b>Resposta da loja:</b> ${esc(m.reply)}</p>`).join("")}showReplies();
 $("mqTrack").innerHTML=Array(2).fill((D.brands||[]).map((w,i)=>`<span class="brand b${i%6}">${esc(w)}</span><b class="bdot">•</b>`).join("")).join("");
 document.querySelectorAll("section.rv").forEach((el,i)=>el.classList.add(["rv-l","rv-r","rv-z"][i%3]));
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});

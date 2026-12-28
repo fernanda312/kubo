@@ -88,7 +88,7 @@ if(sessionStorage.getItem("kubo_admin")!=="1"){$("loginGate").style.display="gri
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2600)}
 $("logoTop").innerHTML=esc(D.logoText)+"<i>.</i>";
-const TABS=[["loja","Loja"],["hero","Início"],["seccoes","Secções"],["kits","Kits"],["brinquedos","Brinquedos"],["encomendas","Encomendas"],["clientes","Clientes"],["chat","Mensagens"]];
+const TABS=[["loja","Loja"],["hero","Início"],["seccoes","Secções"],["categorias","Categorias"],["kits","Kits"],["brinquedos","Brinquedos"],["encomendas","Encomendas"],["clientes","Clientes"],["chat","Mensagens"]];
 let cur="loja";
 function renderTabs(){const n=kuboList("kubo_orders").filter(o=>o.status==="Nova").length;
  $("tabs").innerHTML=TABS.map(([id,label])=>`<button class="tab ${cur===id?"on":""}" onclick="go('${id}')">${label}${id==="encomendas"&&n?`<b>${n}</b>`:""}</button>`).join("")}
@@ -105,7 +105,7 @@ function render(){const m=$("main");let h="";
   <div class="grid2">${F("Nome da loja","logoText",D.logoText)}${F("Taxa de entrega (MT)","delivery",D.delivery,{type:"number"})}</div>
   ${IMG("Logótipo (opcional — sem ficheiro usa o nome)", "logoImg", D.logoImg||D.heroImgs[0])}
   <div class="grid2">${F("WhatsApp","whatsapp",D.whatsapp)}${F("Email","email",D.email)}</div>
-  ${F("Zona de entrega","zone",D.zone)}${F("Barra do topo","announce",D.announce)}${F("Senha do admin","adminPass",D.adminPass||"admin123")}</div></div>`}
+  ${F("Zona de entrega","zone",D.zone)}<div class="grid2">${F("Morada","address",D.address||"")}${F("Cidade","city",D.city||"")}</div>${F("Horário","hours",D.hours||"")}${F("Barra do topo","announce",D.announce)}${F("Senha do admin","adminPass",D.adminPass||"admin123")}</div></div>`}
  if(cur==="hero"){h=`<div class="card"><h2>Ecrã inicial</h2><p class="hint">Foto grande, título curto e os três sinais de confiança.</p><div class="grid">
   ${F("Linha pequena (eyebrow)","heroEyebrow",D.heroEyebrow)}
   ${F("Título","heroTitle",D.heroTitle,{area:1,rows:2})}
@@ -139,12 +139,16 @@ function render(){const m=$("main");let h="";
   <div class="card"><h2>Perguntas frequentes</h2><p class="hint">Pergunta e resposta, uma a uma.</p><div class="grid">
   ${D.faqs.map((f,i)=>`<div class="grid">${F("Pergunta "+(i+1),"faqs."+i+".q",f.q)}${F("Resposta "+(i+1),"faqs."+i+".a",f.a,{area:1})}</div>`).join("")}
   </div></div>`}
+ if(cur==="categorias"){h=`<div class="card"><h2>Categorias</h2><p class="hint">Crie, renomeie ou apague categorias. Atribua cada kit e brinquedo na sua ficha.</p>`+
+  (D.categories||[]).map((c,i)=>`<div class="grid2">${F("Nome da categoria","categories."+i+".name",c.name)}<div class="field"><label>&nbsp;</label><button class="btn danger small" onclick="delCat(${i})">Apagar categoria</button></div></div>`).join("")+
+  `<button class="btn green" onclick="addCat()">+ Nova categoria</button></div>`}
  if(cur==="kits"){h=D.kits.map((k,i)=>`<div class="card"><div class="kit-head"><img src="${esc(k.img)}" alt="">
    <div style="flex:1"><h3>${esc(k.name)}</h3><span>${esc(k.age)} · ${mt(k.price)}</span></div>
    <button class="btn danger small" onclick="delKit(${i})">Apagar kit</button></div><div class="grid">
    <div class="grid2">${F("Nome","kits."+i+".name",k.name)}${F("Idade (texto)","kits."+i+".age",k.age)}</div>
    <div class="grid2">${F("Preço (MT)","kits."+i+".price",k.price,{type:"number"})}${F("Cor do selo de idade","kits."+i+".color",k.color,{type:"color"})}</div>
    <div class="grid2">${F("Idade mínima (meses)","kits."+i+".min",k.min,{type:"number"})}${F("Idade máxima (meses)","kits."+i+".max",k.max,{type:"number"})}</div>
+   <div class="field"><label>Categoria</label><select data-path="kits.${i}.cat">${(D.categories||[]).map(c=>`<option value="${esc(c.id)}" ${k.cat===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
    ${F("Descrição curta","kits."+i+".desc",k.desc,{area:1})}
    ${F("O que traz dentro (um item por linha)","kits."+i+".items",lines(k.items),{area:1,rows:4})}
    ${IMG("Foto do kit","kits."+i+".img",k.img)}
@@ -155,6 +159,7 @@ function render(){const m=$("main");let h="";
    <button class="btn danger small" onclick="delToy(${i})">Apagar</button></div><div class="grid">
    <div class="grid2">${F("Nome","toys."+i+".name",t.name)}${F("Idade (texto)","toys."+i+".age",t.age)}</div>
    ${F("Preço (MT)","toys."+i+".price",t.price,{type:"number"})}
+   <div class="field"><label>Categoria</label><select data-path="toys.${i}.cat">${(D.categories||[]).map(c=>`<option value="${esc(c.id)}" ${t.cat===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
    ${F("Descrição curta","toys."+i+".desc",t.desc,{area:1})}
    ${F("Detalhes (um por linha)","toys."+i+".items",lines(t.items),{area:1,rows:3})}
    ${IMG("Foto do brinquedo","toys."+i+".img",t.img)}
@@ -164,8 +169,8 @@ function render(){const m=$("main");let h="";
   h=`<div class="card"><h2>Encomendas</h2><p class="hint">Pedidos feitos no site. Mude o estado à medida que entrega.</p>`+
   (orders.length?orders.map((o,i)=>`<div class="order"><div class="order-top">
     <b>${esc(o.name)} · ${esc(o.phone)}</b><span class="badge">${esc(o.status)}</span></div>
-    <p>${o.items.map(it=>it.qty+"× "+esc(it.name)+" ("+esc(it.age)+")").join("<br>")}
-    <br>Entrega: ${esc(o.addr)} · Taxa ${mt(o.delivery)} · <b>Total ${mt(o.total)}</b>
+    <p>${o.items.map(it=>it.qty+"× "+esc(it.name)+" ("+esc(it.age||"")+")").join("<br>")}
+    <br>Entrega: ${esc(o.addr)} · Taxa ${mt(o.delivery||0)} · <b>Total ${mt(o.total)}</b>
     <br>${new Date(o.date).toLocaleString("pt-PT")}</p>
     <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
     <select onchange="setStatus(${i},this.value)">${["Nova","Confirmada","Entregue","Cancelada"].map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select>
@@ -211,11 +216,13 @@ function bindImgs(){document.querySelectorAll("[data-img]").forEach(inp=>inp.onc
  document.querySelectorAll("[data-vid]").forEach(inp=>inp.onchange=()=>{
  if(!inp.files[0])return;const path=inp.dataset.vid;const r=new FileReader();
  r.onload=()=>{collect();setPath(D,path,r.result);render();toast("Vídeo trocado — guarde para publicar")};r.readAsDataURL(inp.files[0])})}
+window.addCat=()=>{collect();D.categories=D.categories||[];D.categories.push({id:"cat"+Date.now(),name:"Nova categoria"});render();toast("Categoria criada — guarde para publicar")};
+window.delCat=i=>{collect();if(!confirm("Apagar esta categoria?"))return;const c=D.categories.splice(i,1)[0];const fb=(D.categories[0]||{}).id||"";[...D.kits,...(D.toys||[])].forEach(x=>{if(x.cat===c.id)x.cat=fb});render();toast("Categoria apagada — guarde para publicar")};
 window.addKit=()=>{collect();const id=Math.max(0,...D.kits.map(k=>k.id))+1;
- D.kits.push({id,name:"Kit Novo",age:"0–3 meses",min:0,max:3,price:2500,img:D.heroImgs[0],color:"#dce9d6",desc:"Descreva este kit.",items:["Brinquedo de madeira","Livro","Guia dos pais"]});
+ D.kits.push({id,cat:(D.categories[0]||{}).id||"",name:"Kit Novo",age:"0–3 meses",min:0,max:3,price:2500,img:D.heroImgs[0],color:"#dce9d6",desc:"Descreva este kit.",items:["Brinquedo de madeira","Livro","Guia dos pais"]});
  render();toast("Kit adicionado — preencha e guarde")};
 window.addToy=()=>{collect();D.toys=D.toys||[];const id=Math.max(100,...D.toys.map(t=>t.id))+1;
- D.toys.push({id,name:"Brinquedo Novo",age:"12 meses +",price:1200,img:D.heroImgs[0],desc:"Descreva este brinquedo.",items:["Madeira natural"]});
+ D.toys.push({id,cat:((D.categories[1]||D.categories[0]||{}).id||""),name:"Brinquedo Novo",age:"12 meses +",price:1200,img:D.heroImgs[0],desc:"Descreva este brinquedo.",items:["Madeira natural"]});
  render();toast("Brinquedo adicionado — preencha e guarde")};
 window.delToy=i=>{collect();if(confirm("Apagar este brinquedo?")){D.toys.splice(i,1);render()}};
 window.delKit=i=>{collect();if(confirm("Apagar este kit?")){D.kits.splice(i,1);render()}};
